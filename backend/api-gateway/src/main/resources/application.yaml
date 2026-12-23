@@ -17,6 +17,10 @@ spring:
               uri: lb://corporate-onboarding-service
               predicates:
                 - Path=/api/v1/onboarding/**
+            - id: corporate-directory-service
+              uri: lb://corporate-directory-service
+              predicates:
+                - Path=Path=/api/v1/corporates,/api/v1/corporates/**
 
 server:
   port: 8080
