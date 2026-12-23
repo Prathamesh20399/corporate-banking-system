@@ -22,7 +22,7 @@ eureka:
 
 jwt:
   secret: ${JWT_SECRET:}
-  expiration-ms: 900000
+  expiration-ms: 3600000
 
 app:
   seed:

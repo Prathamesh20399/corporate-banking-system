@@ -30,34 +30,33 @@ public class DevDataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        System.out.println(">>> DevDataSeeder running");
-        if (userRepo.existsByEmail("admin@cbcms.local")) return;   // already seeded
-
-        AppUser admin = createUser("admin@cbcms.local", "Platform Admin", "BANK");
-        assignRole(admin.getId(), null, "PLATFORM_ADMIN");
-
-        AppUser maker = createUser("maker@cbcms.local", "Asha Maker", "CORPORATE");
-        CorporateUser membership = new CorporateUser();
-        membership.setCorporateId("CORP-001");
-        membership.setUserId(maker.getId());
-        membership.setMembershipStatus("ACTIVE");
-        corporateUserRepo.save(membership);
-        assignRole(maker.getId(), "CORP-001", "PAYMENT_MAKER");
+        ensureUser("admin@cbcms.local",     "Platform Admin",          "BANK",      null,       "PLATFORM_ADMIN");
+        ensureUser("maker@cbcms.local",     "Asha Maker",              "CORPORATE", "CORP-001", "PAYMENT_MAKER");
+        ensureUser("corpadmin@cbcms.local", "Corporate Admin Tester",  "CORPORATE", null,       "CORPORATE_ADMIN");
+        ensureUser("officer@cbcms.local",   "Onboarding Officer",      "BANK",      null,       "BANK_ONBOARDING_OFFICER");
     }
 
-    private AppUser createUser(String email, String name, String type) {
+    private void ensureUser(String email, String name, String type, String corporateId, String roleCode) {
+        if (userRepo.existsByEmail(email)) return;
+
         AppUser u = new AppUser();
         u.setEmail(email);
         u.setFullName(name);
         u.setUserType(type);
         u.setStatus("ACTIVE");
         u.setPasswordHash(passwordEncoder.encode(seedPassword));
-        return userRepo.save(u);
-    }
+        u = userRepo.save(u);
 
-    private void assignRole(String userId, String corporateId, String roleCode) {
+        if (corporateId != null) {
+            CorporateUser m = new CorporateUser();
+            m.setCorporateId(corporateId);
+            m.setUserId(u.getId());
+            m.setMembershipStatus("ACTIVE");
+            corporateUserRepo.save(m);
+        }
+
         UserRoleAssignment a = new UserRoleAssignment();
-        a.setUserId(userId);
+        a.setUserId(u.getId());
         a.setCorporateId(corporateId);
         a.setRoleCode(roleCode);
         a.setEffectiveFrom(LocalDate.now());
