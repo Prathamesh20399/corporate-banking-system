@@ -5,7 +5,11 @@ spring:
     gateway:
       server:
         webflux:
-          routes: []
+          routes:
+            - id: identity-service
+              uri: lb://identity-service
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/me
           # Example for later, once identity-service exists:
           # routes:
           #   - id: identity-service
