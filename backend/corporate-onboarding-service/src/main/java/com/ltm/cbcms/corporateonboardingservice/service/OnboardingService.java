@@ -3,6 +3,7 @@ package com.ltm.cbcms.corporateonboardingservice.service;
 import com.ltm.cbcms.corporateonboardingservice.dto.OnboardingDtos.*;
 import com.ltm.cbcms.corporateonboardingservice.entity.*;
 import com.ltm.cbcms.corporateonboardingservice.exception.ApiException;
+import com.ltm.cbcms.corporateonboardingservice.repository.CorporateProvisioningOutboxRepository;
 import com.ltm.cbcms.corporateonboardingservice.repository.DocumentMetadataRepository;
 import com.ltm.cbcms.corporateonboardingservice.repository.OnboardingApplicationRepository;
 import com.ltm.cbcms.corporateonboardingservice.repository.ReviewDecisionRepository;
@@ -27,6 +28,7 @@ public class OnboardingService {
     private final OnboardingApplicationRepository appRepo;
     private final DocumentMetadataRepository docRepo;
     private final ReviewDecisionRepository decisionRepo;
+    private final CorporateProvisioningOutboxRepository outboxRepository;
 
     // ---------- Applicant (Corporate Admin) ----------
 
@@ -118,6 +120,23 @@ public class OnboardingService {
         app.setStatus(next);
         app.setReviewedBy(user.userId());
         app.setDecisionReason(req.reason());
+
+        if (next == ApplicationStatus.APPROVED) {
+
+            if (!outboxRepository.existsByApplicationId(app.getId())) {
+
+                CorporateProvisioningOutbox outbox =
+                        new CorporateProvisioningOutbox();
+
+                outbox.setApplicationId(app.getId());
+                outbox.setCorporateId(app.getCorporateId());
+                outbox.setStatus("PENDING");
+                outbox.setNextAttemptAt(Instant.now());
+
+                outboxRepository.save(outbox);
+            }
+        }
+
         return toResponse(appRepo.saveAndFlush(app));
     }
 

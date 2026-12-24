@@ -1,5 +1,8 @@
 package com.ltm.cbcms.corporatedirectoryservice.service;
 
+import com.ltm.cbcms.corporatedirectoryservice.dto.CorporateProvisioningRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.ltm.cbcms.corporatedirectoryservice.dto.CorporateResponse;
 import com.ltm.cbcms.corporatedirectoryservice.entity.Corporate;
 import com.ltm.cbcms.corporatedirectoryservice.repository.CorporateRepository;
@@ -45,5 +48,42 @@ public class CorporateService {
                 corporate.getCountryCode(),
                 corporate.getStatus()
         );
+    }
+
+    @Transactional
+    public CorporateResponse provisionCorporate(
+            CorporateProvisioningRequest request) {
+
+        return corporateRepository.findById(request.corporateId())
+                .map(existing -> {
+
+                    if (!existing.getLegalName().equals(request.legalName())
+                            || !existing.getRegistrationRef().equals(request.registrationRef())
+                            || !existing.getCountryCode().equals(request.countryCode())) {
+
+                        throw new ResponseStatusException(
+                                HttpStatus.CONFLICT,
+                                "Corporate already exists with different details"
+                        );
+                    }
+
+                    return toResponse(existing);
+                })
+                .orElseGet(() -> {
+
+                    Corporate corporate = new Corporate();
+
+                    corporate.setId(request.corporateId());
+                    corporate.setLegalName(request.legalName());
+                    corporate.setRegistrationRef(request.registrationRef());
+                    corporate.setCountryCode(request.countryCode());
+
+                    corporate.setStatus("PENDING_ACTIVATION");
+
+                    Corporate saved =
+                            corporateRepository.saveAndFlush(corporate);
+
+                    return toResponse(saved);
+                });
     }
 }
