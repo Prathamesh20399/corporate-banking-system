@@ -11,6 +11,13 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  cloud:
+    openfeign:
+      client:
+        config:
+          corporate-directory-service:
+            connectTimeout: 5000
+            readTimeout: 15000
 
 server:
   port: 8082
@@ -24,8 +31,24 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,circuitbreakers,circuitbreakerevents
 
 internal:
   service:
     token: ${INTERNAL_SERVICE_TOKEN}
+
+provisioning:
+  poll-delay-ms: 5000
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      corporateDirectory:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 20s
+        permittedNumberOfCallsInHalfOpenState: 2
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        registerHealthIndicator: true
